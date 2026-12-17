@@ -161,6 +161,18 @@
     }
   },
   "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "queries"
+      ]
+    },
+    {
+      "required": [
+        "directions"
+      ]
+    }
+  ],
   "properties": {
     "sources": {
       "items": {
@@ -179,12 +191,40 @@
     },
     "queries": {
       "items": {
+        "maxLength": 2000,
+        "minLength": 1,
+        "pattern": "\\S",
         "type": "string"
       },
       "maxItems": 1000,
       "minItems": 1,
       "title": "Queries",
       "type": "array"
+    },
+    "directions": {
+      "additionalProperties": false,
+      "description": "At most 1000 query entries across all directions, including duplicates.",
+      "maxProperties": 1000,
+      "minProperties": 1,
+      "patternProperties": {
+        "\\S": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 500,
+        "minLength": 1
+      },
+      "title": "Directions",
+      "type": "object"
     },
     "days": {
       "default": 14,
@@ -227,8 +267,7 @@
     }
   },
   "required": [
-    "sources",
-    "queries"
+    "sources"
   ],
   "title": "SearchPlanInput",
   "type": "object",

@@ -117,6 +117,7 @@ def plan(
     config: SearchConfig,
     *,
     queries=None,
+    named_directions: bool = False,
     days=None,
     per_page=None,
     refresh_hours=None,
@@ -127,7 +128,12 @@ def plan(
         raise SourceError("source_disabled")
     queries = list(dict.fromkeys(queries)) if queries is not None else None
     origins = {}
-    if queries is None:
+    if named_directions:
+        for name, items in config.families.items():
+            for query in dict.fromkeys(items):
+                origins.setdefault(query, []).append(name)
+        queries = list(origins)
+    elif queries is None:
 
         def add(query, family):
             if query not in origins:
@@ -169,6 +175,10 @@ def plan(
         start = end - timedelta(days=settings.days)
     except (ValueError, OverflowError):
         raise SourceError("invalid_search_settings") from None
+    hash_input = config.model_dump(mode="json")
+    if named_directions:
+        # digest sorts mapping keys, but direction order determines collection order.
+        hash_input["direction_order"] = list(config.families)
     return {
         "source": source,
         "queries": queries,
@@ -199,5 +209,5 @@ def plan(
         "filter_policy": config.filters.model_dump(mode="json"),
         "filter_policy_hash": config.filters.key(),
         "filter_engine": ENGINE_VERSION,
-        "config_hash": digest(config.model_dump(mode="json")),
+        "config_hash": digest(hash_input),
     }

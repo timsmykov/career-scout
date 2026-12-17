@@ -25,7 +25,11 @@ career-scout schema --name connection
 Write JSON files in a private directory using the current schemas. A minimal
 context contains `resumes: [{id, title, text}]`; add goals, preferences, attributes
 and explicit fact_rules as appropriate. There are no implied IT/salary/city filters.
-Use plans with the owner's queries and permitted sources. Do not enable SuperJob
+Use `queries` for a flat list or `directions` for an object mapping arbitrary names
+to lists of search phrases, never both. Run `career-scout plan validate --input plan.json`
+before saving. Check each source's `queries` and `query_families` in `result.effective_plans`.
+Directions describe discovery, not resume choice or confirmed fit.
+Use only permitted sources. Do not enable SuperJob
 storage without their permission. Credentials follow the repository .env.example.
 
 ```sh

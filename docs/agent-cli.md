@@ -89,7 +89,14 @@ career-scout --workspace private/demo context update CONTEXT_ID \
 `plan_context_stale`; агент сохраняет новый план. Уже созданный запуск остаётся
 на своей версии и показывает `context_is_newer`, не меняет правила посреди прохода.
 
-План принимает `sources`, `queries`, `days` (по умолчанию14), `per_page` (до100),
+`plan validate --input FILE` компилирует план без контекста и записи. Возвращает
+`result.effective_plans`. В отличие от `plan preview PLAN_ID`, читает исходный JSON,
+а не сохранённый план. Для последующего сохранения используйте `plan put`.
+
+Вход: `sources` и один из вариантов: `queries` (список фраз) или `directions`
+(название → список фраз). [Пример с пересечением](guides/collection.md#направления-поиска).
+`query_families` в скомпилированном плане связывает запросы с направлениями.
+Необязательные параметры: `days` (по умолчанию 14), `per_page` (до 100),
 `source_options`, `area_ids` и `collection_policy`. Для HH география — area_ids;
 SuperJob — town_id, Habr — city_id, Trudvsem — region_code. Чужие идентификаторы
 и синтаксис адаптеры не переносят между площадками. Habr по умолчанию имеет

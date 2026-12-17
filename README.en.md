@@ -19,7 +19,7 @@ resume language or location settings alone does not add international support.
 
 ## The workflow
 
-1. Supply resumes, goals, preferences and search queries.
+1. Supply resumes, goals, preferences and either flat `queries` or named `directions`.
 2. Collect full records with pagination, finite budgets and durable checkpoints.
 3. Apply explicit factual constraints, preserving unknown conditions.
 4. Route to one or two resumes through an external Decisions connector. A single

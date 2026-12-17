@@ -1,9 +1,9 @@
 """Resume-first agent inputs; no professional taxonomy and no inferred experience."""
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_serializer, model_validator
 
 from career_scout.context_models import FactRule
 from career_scout.models import Model, Source
@@ -73,21 +73,46 @@ def unrestricted_policy():
     )
 
 
+Query = Annotated[str, Field(min_length=1, max_length=2000, pattern=r"\S")]
+QueryList = Annotated[list[Query], Field(min_length=1, max_length=1000)]
+DirectionName = Annotated[str, Field(min_length=1, max_length=500, pattern=r"\S")]
+
+
 class SearchPlanInput(Model):
+    model_config = {
+        "json_schema_extra": {"oneOf": [{"required": ["queries"]}, {"required": ["directions"]}]}
+    }
+
     sources: list[Source] = Field(min_length=1, max_length=4)
-    queries: list[str] = Field(min_length=1, max_length=1000)
+    queries: QueryList = Field(default_factory=list)
+    directions: dict[DirectionName, QueryList] = Field(
+        default_factory=dict,
+        min_length=1,
+        max_length=1000,
+        json_schema_extra={"additionalProperties": False},
+        description="At most 1000 query entries across all directions, including duplicates.",
+    )
     days: int = Field(default=14, ge=1, le=3650, strict=True)
     per_page: int = Field(default=100, ge=1, le=100, strict=True)
     source_options: dict[Source, SourceSettings] = Field(default_factory=dict)
     area_ids: list[str] = Field(default_factory=list)
     collection_policy: FilterPolicy = Field(default_factory=unrestricted_policy)
 
+    @model_serializer(mode="wrap")
+    def serialize_plan(self, handler):
+        # Keep the inactive input absent, including in stored request receipts.
+        document = handler(self)
+        document.pop("queries" if self.directions else "directions", None)
+        return document
+
     @model_validator(mode="after")
     def valid_plan(self):
         if len(set(self.sources)) != len(self.sources):
             raise ValueError("duplicate_source")
-        if any(not q.strip() or len(q) > 2000 for q in self.queries):
-            raise ValueError("invalid_query")
+        if bool(self.queries) == bool(self.directions):
+            raise ValueError("expected_queries_or_directions")
+        if sum(map(len, self.directions.values())) > 1000:
+            raise ValueError("too_many_queries")
         if any(s not in self.sources for s in self.source_options):
             raise ValueError("unused_source_options")
         if any(not self.source_options.get(s, SourceSettings()).enabled for s in self.sources):
@@ -110,12 +135,20 @@ class SearchPlanInput(Model):
             ),
             runtime=RuntimeSettings(),
             sources=sources,
-            families={"agent": self.queries},
+            families=self.directions or {"agent": self.queries},
             filters=self.collection_policy,
         )
         result = []
         for source in self.sources:
-            frozen = plan(config, source=source, queries=self.queries, now=now)
+            frozen = plan(
+                config,
+                source=source,
+                queries=self.queries or None,
+                named_directions=bool(self.directions),
+                now=now,
+            )
+            if self.directions:
+                frozen["named_directions"] = True
             frozen.update(
                 append_only=True,
                 collection_mode=mode,
