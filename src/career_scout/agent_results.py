@@ -11,6 +11,28 @@ from career_scout.assistant_access import analysis_store, connect
 from career_scout.common import digest
 
 
+def _directions(db, run):
+    by_source = {}
+    for plan in run.get("frozen", []):
+        families = plan.get("query_families", {})
+        if not plan.get("named_directions"):
+            continue
+        source = plan["source"]
+        matches = {}
+        by_source[source] = matches
+        for source_id, query in db.execute(
+            "SELECT d.source_id,q.query FROM campaign_runs c "
+            "JOIN discoveries d ON d.run_id=c.run_id AND d.source=c.source "
+            "JOIN queries q ON q.id=d.query_id AND q.run_id=d.run_id "
+            "WHERE c.campaign_id=? AND c.source=? ORDER BY q.id",
+            (run["campaign_id"], source),
+        ):
+            names = matches.setdefault(source_id, {})
+            for name in families.get(query, []):
+                names[name] = None
+    return by_source
+
+
 def collection_results(state, run_id, *, limit=20, cursor=None, full=False):
     from career_scout.campaigns import Campaigns
     from career_scout.storage import Store
@@ -24,10 +46,16 @@ def collection_results(state, run_id, *, limit=20, cursor=None, full=False):
         store = Store.__new__(Store)
         store.db = db
         rows = Campaigns(store).export(run["campaign_id"])["vacancies"]
-    if not full:
-        keys = ("source", "source_id", "title", "company", "url", "published_at", "attributes")
-        rows = [{key: r.get(key) for key in keys} for r in rows]
-    return page(rows, limit=limit, cursor=cursor)
+        directions = _directions(db, run)
+    keys = ("source", "source_id", "title", "company", "url", "published_at", "attributes")
+    items = []
+    for row in rows:
+        item = dict(row) if full else {key: row.get(key) for key in keys}
+        if row["source"] in directions:
+            # Backlog cards may have no discovery in this campaign.
+            item["directions"] = list(directions[row["source"]].get(row["source_id"], {}))
+        items.append(item)
+    return page(items, limit=limit, cursor=cursor)
 
 
 def shortlist(database, *, limit=20, cursor=None, profile=None):

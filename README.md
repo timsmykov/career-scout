@@ -22,6 +22,22 @@ Career Scout собирает полные вакансии из HH, Habr, Super
 **0.1.0 — личная alpha-версия для Linux/Python 3.12.** Основной путь — настраиваемый CLI в `main`; стабильный релиз 1.x не заявлен.
 [Что проверено и что осталось](https://github.com/timsmykov/career-scout/blob/main/docs/product-audit-0.1.md).
 
+## Как задать свои направления
+
+Укажите в `directions` названия направлений и поисковые фразы для каждого.
+Например, один запрос «аналитик энергопотребления» может относиться и к энергетике,
+и к анализу данных. Переименовать направление или добавить новое можно в JSON,
+без правок кода и без отдельного резюме на каждую группу.
+
+После установки проверьте [пример плана](examples/agent-directions.synthetic.json) из корня репозитория:
+
+```sh
+career-scout plan validate --input examples/agent-directions.synthetic.json
+```
+
+Команда не обращается к площадкам и не сохраняет план. Как читать результат,
+перейти к сбору или оставить прежний список `queries` — в [руководстве](docs/guides/collection.md).
+
 ## Как это работает
 
 ```mermaid
@@ -99,7 +115,7 @@ uv run --no-sync career-scout skill install --agent codex
 |---|---|
 | Полные резюме и названия направлений | context.resumes с произвольными resume_id |
 | Цели, обязательное и желательное | goals, preferences и явные fact_rules |
-| Запросы, география и площадки | plan.queries / source_options / sources |
+| Запросы, география и площадки | `directions` или `queries`, `source_options`, `area_ids`, `sources` |
 | Модель, батчи, слоты и бюджеты | connection и параметры evaluation prepare |
 | Каталог данных и свои доступы | --workspace и ссылка --env |
 

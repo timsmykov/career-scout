@@ -47,6 +47,7 @@ def check_schemas() -> int:
         "application-pass.synthetic.json": "application-result.schema.json",
         "agent-context.synthetic.json": "agent-context.schema.json",
         "agent-plan.synthetic.json": "agent-plan.schema.json",
+        "agent-directions.synthetic.json": "agent-plan.schema.json",
         "agent-limits.synthetic.json": "agent-limits.schema.json",
         "agent-connection.synthetic.json": "agent-connection.schema.json",
         "context-result.synthetic.json": "context-result.schema.json",

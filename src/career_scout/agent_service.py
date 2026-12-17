@@ -86,7 +86,11 @@ def plan_put(state, context_id, document, request_id):
         )
         return state.plan(pid)
 
-    return state.mutate(request_id, "plan.put", {"context_id": context_id, "plan": value}, create)
+    payload = {"context_id": context_id, "plan": value}
+    if plan.directions:
+        # A reordered plan can spend a finite HTTP budget on different queries.
+        payload["direction_order"] = list(plan.directions)
+    return state.mutate(request_id, "plan.put", payload, create)
 
 
 def run_start(state, context_id, plan_id, limits, mode, env_path, request_id):

@@ -23,6 +23,7 @@ CAPABILITIES = {
     "arbitrary_resume_count": True,
     "free_text_preferences": True,
     "agent_search_plans": True,
+    "plan_validate": True,
     "bounded_collection": True,
     "legacy_analysis": True,
     "generic_context_evaluation": True,
@@ -52,6 +53,7 @@ OPERATIONS = (
     "context.update",
     "context.list",
     "plan.put",
+    "plan.validate",
     "plan.show",
     "plan.preview",
     "plan.list",
@@ -151,6 +153,7 @@ def parser():
     p.add_argument("--if-version", type=positive, required=True)
     paging(leaf(context, "list", "context.list"))
     plans = groups.add_parser("plan", parents=[common]).add_subparsers(required=True)
+    leaf(plans, "validate", "plan.validate").add_argument("--input", required=True)
     p = leaf(plans, "put", "plan.put")
     p.add_argument("--context", required=True)
     p.add_argument("--input", required=True)
@@ -274,8 +277,28 @@ def summary(value):
     return agent_service.context_metadata(value)
 
 
+def plan_preview(document):
+    try:
+        effective_plans = SearchPlanInput.model_validate(document).compile()
+    except ValidationError as exc:
+        # Pydantic locations can contain private mapping keys, even without input values.
+        details = []
+        for error in exc.errors(include_input=False):
+            loc = error["loc"]
+            field = list(loc[:1]) if loc and loc[0] in SearchPlanInput.model_fields else []
+            details.append({"location": field, "type": error["type"]})
+        raise CommandError("invalid_input", details=details) from None
+    return {
+        "effective_plans": effective_plans,
+        "network_calls": 0,
+        "free_text_preferences_applied": False,
+    }
+
+
 def dispatch(args):
     op = args.operation
+    if op == "plan.validate":
+        return envelope(plan_preview(read_input(args.input)))
     if op == "provider.list":
         from career_scout.model_providers import provider_catalog
 
@@ -404,11 +427,7 @@ def dispatch(args):
         if op in ("plan.show", "plan.preview"):
             value = state.plan(args.plan_id)
             if op == "plan.preview":
-                value["effective_plans"] = SearchPlanInput.model_validate(
-                    value["document"]
-                ).compile()
-                value["network_calls"] = 0
-                value["free_text_preferences_applied"] = False
+                value.update(plan_preview(value["document"]))
             return envelope(value)
         if op == "plan.list":
             state.context(args.context)
