@@ -34,6 +34,7 @@ def check_schemas() -> int:
         for name, schema in schemas.items()
     }
     pairs = {
+        "batch-answers.synthetic.json": "batch-answers.schema.json",
         "vacancy.synthetic.json": "vacancy-snapshot.schema.json",
         "vacancy-v2.synthetic.json": "vacancy-v2.schema.json",
         "worker-input.synthetic.json": "worker-input.schema.json",

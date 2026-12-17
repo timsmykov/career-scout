@@ -24,6 +24,7 @@ CAPABILITIES = {
     "free_text_preferences": True,
     "agent_search_plans": True,
     "plan_validate": True,
+    "research_batches": True,
     "bounded_collection": True,
     "legacy_analysis": True,
     "generic_context_evaluation": True,
@@ -63,6 +64,8 @@ OPERATIONS = (
     "run.status",
     "run.list",
     "run.results",
+    "batch.prepare",
+    "batch.verify",
     "operation.show",
     "analysis.prepare",
     "analysis.run",
@@ -139,6 +142,12 @@ def parser():
     def paging(p):
         p.add_argument("--limit", type=positive, default=20)
         p.add_argument("--cursor")
+
+    batches = groups.add_parser("batch", parents=[common]).add_subparsers(required=True)
+    leaf(batches, "prepare", "batch.prepare").add_argument("--input", required=True)
+    p = leaf(batches, "verify", "batch.verify")
+    p.add_argument("--input", required=True)
+    p.add_argument("--answers", required=True)
 
     context = groups.add_parser("context", parents=[common]).add_subparsers(required=True)
     p = leaf(context, "create", "context.create")
@@ -297,6 +306,13 @@ def plan_preview(document):
 
 def dispatch(args):
     op = args.operation
+    if op in ("batch.prepare", "batch.verify"):
+        from career_scout import research_batch
+
+        document = read_input(args.input)
+        if op == "batch.prepare":
+            return envelope(research_batch.prepare(document))
+        return envelope(research_batch.verify(document, read_input(args.answers)))
     if op == "plan.validate":
         return envelope(plan_preview(read_input(args.input)))
     if op == "provider.list":
